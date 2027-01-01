@@ -3,6 +3,7 @@ import EmptyState from '../components/EmptyState.jsx'
 import FilterBar from '../components/FilterBar.jsx'
 import TaskForm from '../components/TaskForm.jsx'
 import TaskItem from '../components/TaskItem.jsx'
+import ThemeToggle from '../components/ThemeToggle.jsx'
 
 const STORAGE_KEY = 'daylist-todos'
 const starterTodos = [
@@ -32,9 +33,20 @@ function loadTodos() {
   }
 }
 
+function loadTheme() {
+  try {
+    const saved = localStorage.getItem('daylist-theme')
+    if (saved === 'light' || saved === 'dark') return saved
+  } catch (error) {
+    console.error('Could not load the saved theme.', error)
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
 function TodoPage() {
   const [todos, setTodos] = useState(loadTodos)
   const [filter, setFilter] = useState('all')
+  const [theme, setTheme] = useState(loadTheme)
 
   useEffect(() => {
     try {
@@ -43,6 +55,15 @@ function TodoPage() {
       console.error('Could not save tasks.', error)
     }
   }, [todos])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try {
+      localStorage.setItem('daylist-theme', theme)
+    } catch (error) {
+      console.error('Could not save the theme.', error)
+    }
+  }, [theme])
 
   const visibleTodos = useMemo(() => {
     if (filter === 'active') return todos.filter((todo) => !todo.completed)
@@ -78,10 +99,30 @@ function TodoPage() {
 
   return (
     <main className="app-shell">
+      <aside className="sidebar">
+        <div>
+          <p className="brand-mark">D</p>
+          <p className="brand-name">Daylist</p>
+          <p className="brand-copy">A calm place for everything you need to do.</p>
+        </div>
+        <nav className="side-nav" aria-label="Main navigation">
+          <a className="active" href="/tasks">My tasks</a>
+        </nav>
+        <div className="side-summary">
+          <span>Progress</span>
+          <strong>{Math.round(progress)}%</strong>
+          <div className="side-progress"><span style={{ width: `${progress}%` }} /></div>
+          <small>{completedCount} of {todos.length} tasks completed</small>
+        </div>
+        <ThemeToggle theme={theme} onToggle={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')} />
+      </aside>
+
       <section className="todo-card" aria-label="Todo list">
         <header className="header">
           <div><p className="eyebrow">{today}</p><h1>My tasks</h1><p className="subtitle">{activeCount ? `${activeCount} ${activeCount === 1 ? 'task' : 'tasks'} left` : 'Everything is done'}</p></div>
-          <div className="date-badge" aria-hidden="true">{new Date().getDate()}</div>
+          <div className="header-actions">
+            <div className="date-badge" aria-hidden="true">{new Date().getDate()}</div>
+          </div>
         </header>
         <div className="progress-track" aria-label={`${Math.round(progress)}% complete`}><span style={{ width: `${progress}%` }} /></div>
         <TaskForm onAdd={addTodo} />
